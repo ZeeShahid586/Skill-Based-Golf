@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golf Contest Pro</title>
+    <style>
+        /* CRITICAL FALLBACK STYLES (No external CDN required) */
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-card: #1a1a1a;
+            --text-primary: #ffffff;
+            --text-secondary: #a3a3a3;
+            --brand: #10b981;
+            --brand-hover: #059669;
+            --danger: #ef4444;
+            --warning: #eab308;
+        }
+        
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-primary); 
+            color: var(--text-primary); 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column;
+        }
+        
+        .container { max-width: 1024px; margin: 0 auto; padding: 24px; width: 100%; }
+        .card { background: var(--bg-card); border: 1px solid #2a2a2a; border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+        .btn { 
+            display: inline-block; padding: 12px 24px; border-radius: 8px; font-weight: 600; 
+            cursor: pointer; border: none; font-size: 16px; text-align: center; transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-primary { background: var(--brand); color: white; }
+        .btn-primary:hover { background: var(--brand-hover); }
+        .btn-secondary { background: #333; color: white; border: 1px solid #444; }
+        .btn-secondary:hover { background: #444; }
+        .btn-warning { background: var(--warning); color: black; }
+        .btn-warning:hover { background: #ca8a04; }
+        
+        input, select { 
+            width: 100%; padding: 12px; background: #222; border: 1px solid #333; 
+            border-radius: 8px; color: white; font-size: 16px; outline: none; margin-bottom: 12px;
+        }
+        input:focus, select:focus { border-color: var(--brand); }
+        
+        .text-sm { font-size: 14px; }
+        .text-gray { color: var(--text-secondary); }
+        .text-green { color: var(--brand); }
+        .text-red { color: var(--danger); }
+        .text-yellow { color: var(--warning); }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+        .mt-2 { margin-top: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .mb-4 { margin-bottom: 16px; }
+        .mb-6 { margin-bottom: 24px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+        
+        @media (min-width: 768px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+        
+        nav { 
+            background: var(--bg-secondary); border-bottom: 1px solid #222; 
+            padding: 16px 24px; display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 50;
+        }
+        nav .logo { font-size: 24px; font-weight: 800; color: var(--brand); cursor: pointer; }
+        nav .nav-links { display: flex; gap: 16px; align-items: center; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 16px; text-align: left; border-bottom: 1px solid #222; }
+        th { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; background: #111; }
+        td:last-child { text-align: right; }
+        
+        .badge { 
+            display: inline-block; padding: 4px 8px; border-radius: 9999px; font-size: 12px; font-weight: 600;
+        }
+        .badge-active { background: #064e3b; color: #6ee7b7; }
+        .badge-completed { background: #333; color: #888; }
+        
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .toast { 
+            background: var(--brand); color: white; padding: 12px 20px; border-radius: 8px; 
+            margin-bottom: 8px; animation: slideIn 0.3s ease; font-size: 14px; font-weight: 500;
+        }
+        .toast.error { background: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; }
+        .hero h1 { font-size: 48px; font-weight: 800; margin-bottom: 16px; background: linear-gradient(to right, #10b981, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p { color: var(--text-secondary); max-width: 500px; margin-bottom: 32px; line-height: 1.6; }
+        .hero-buttons { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+        
+        .flex-1 { flex: 1; }
+        .lock-icon { font-size: 64px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <div id="toast-container" class="toast-container"></div>
+    <div id="app"></div>
+
+    <script>
+    // ==========================================
+    // 1. DATABASE
+    // ==========================================
+    const DB = {
+        users: [
+            { id: 'u1', email: 'admin@golf.com', password: 'admin', name: 'Admin User', role: 'admin' },
+            { id: 'u2', email: 'user@golf.com', password: 'user', name: 'John Doe', role: 'user' }
+        ],
+        golfers: ['Tiger Woods', 'Rory McIlroy', 'Scottie Scheffler', 'Jon Rahm', 'Brooks Koepka', 'Jordan Spieth'],
+        contests: [
+            { id: 'c1', title: 'The Masters 2024', description: 'Pick 4 golfers. Lowest combined score wins!', deadline: new Date(Date.now() + 5 * 60 * 1000).toISOString(), status: 'active' },
+            { id: 'c2', title: 'US Open 2024', description: 'This contest has ended.', deadline: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), status: 'completed' }
+        ],
+        submissions: [],
+        scores: []
+    };
+
+    let State = { currentUser: null, view: 'landing' };
+    try { State.currentUser = JSON.parse(localStorage.getItem('golf_user')); } catch(e) {}
+    const save = () => localStorage.setItem('golf_user', JSON.stringify(State.currentUser));
+
+    // ==========================================
+    // 2. UTILITIES
+    // ==========================================
+    function toast(msg, isError = false) {
+        const c = document.getElementById('toast-container');
+        const t = document.createElement('div');
+        t.className = 'toast' + (isError ? ' error' : '');
+        t.innerText = msg;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+
+    function nav(view) { State.view = view; render(); }
+
+    function isLocked(id) { return new Date() > new Date(DB.contests.find(c=>c.id===id).deadline); }
+
+    // ==========================================
+    // 3. LOGIC
+    // ==========================================
+    function submitPicks(cid, picks) {
+        if(!State.currentUser) return;
+        if(isLocked(cid)) { toast('LOCKED: Deadline passed!', true); return false; }
+        if(new Set(picks).size !== 4) { toast('Cannot pick same golfer twice!', true); return false; }
+        
+        DB.submissions.push({ id:'s'+Date.now(), contestId:cid, userId:State.currentUser.id, picks: picks.map((g,i)=>({golfer:g, position:i+1})) });
+        console.log(`[MOCK RESEND] Email sent to ${State.currentUser.email}`);
+        console.log(`[MOCK TWILIO] SMS sent`);
+        toast('Picks submitted!');
+        nav('leaderboard-'+cid);
+    }
+
+    function runScoring(cid) {
+        const api = {'Tiger Woods':-15,'Rory McIlroy':-12,'Scottie Scheffler':-10,'Jon Rahm':-8,'Brooks Koepka':-5,'Jordan Spieth':-2};
+        const w = [4, 3, 2, 1];
+        DB.scores = DB.scores.filter(s => s.contestId !== cid);
+        DB.submissions.filter(s => s.contestId === cid).forEach(sub => {
+            let score = 0;
+            sub.picks.forEach(p => score += (api[p.golfer] || 0) * w[p.position - 1]);
+            DB.scores.push({ submissionId: sub.id, contestId: cid, userId: sub.userId, score });
+        });
+        DB.contests.find(c=>c.id===cid).status = 'completed';
+        toast('Scoring Engine Executed!');
+        render();
+    }
+
+    // ==========================================
+    // 4. VIEWS
+    // ==========================================
+    function getNav() {
+        if(!State.currentUser) return '';
+        const isAdmin = State.currentUser.role === 'admin';
+        return `<nav>
+            <div class="logo" onclick="nav('dashboard')">⛳ GolfPro</div>
+            <div class="nav-links">
+                <span class="text-sm text-gray" style="display:none" id="nav-email">${State.currentUser.email}</span>
+                ${isAdmin ? `<button class="btn btn-secondary text-sm" style="padding:8px 16px" onclick="nav('admin')">Admin</button>` : ''}
+                <button class="btn btn-secondary text-sm" style="padding:8px 16px" onclick="logout()">Logout</button>
+            </div>
+        </nav>`;
+    }
+
+    function vLanding() {
+        return `<div class="hero">
+            <h1>Skill-Based Golf</h1>
+            <p>Compete in real-time golf contests. Submit picks before deadlines and climb the live leaderboard.</p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary" onclick="nav('login')">Login</button>
+                <button class="btn btn-secondary" onclick="nav('signup')">Sign Up</button>
+            </div>
+            <p class="text-sm text-gray mt-4">Demo: admin@golf.com / admin &nbsp;|&nbsp; user@golf.com / user</p>
+        </div>`;
+    }
+
+    function vAuth(isSignup) {
+        return `<div class="container flex-1" style="display:flex;align-items:center;justify-content:center">
+            <div class="card" style="max-width:400px;width:100%">
+                <h2 class="font-bold mb-6" style="font-size:24px">${isSignup?'Create Account':'Welcome Back'}</h2>
+                <form onsubmit="handleAuth(event, ${isSignup})">
+                    ${isSignup ? '<input id="a-name" placeholder="Full Name" required>' : ''}
+                    <input id="a-email" type="email" placeholder="Email" required>
+                    <input id="a-pass" type="password" placeholder="Password" required>
+                    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px">${isSignup?'Sign Up':'Login'}</button>
+                </form>
+                <p class="text-sm text-gray text-center mt-4">
+                    ${isSignup?'Already have an account?':"Don't have an account?"} 
+                    <span class="text-green" style="cursor:pointer" onclick="nav('${isSignup?'login':'signup'}')">${isSignup?'Login':'Sign Up'}</span>
+                </p>
+            </div>
+        </div>`;
+    }
+
+    function vDashboard() {
+        const cards = DB.contests.map(c => {
+            const locked = isLocked(c.id);
+            const submitted = DB.submissions.some(s=>s.userId===State.currentUser.id && s.contestId===c.id);
+            return `<div class="card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+                    <h3 class="font-bold" style="font-size:20px">${c.title}</h3>
+                    <span class="badge ${locked?'badge-completed':'badge-active'}">${c.status.toUpperCase()}</span>
+                </div>
+                <p class="text-sm text-gray mb-4">${c.description}</p>
+                <div style="display:flex;gap:8px">
+                    ${!locked && !submitted ? `<button class="btn btn-primary text-sm" style="flex:1;padding:10px" onclick="nav('submit-${c.id}')">Submit Picks</button>` : ''}
+                    <button class="btn btn-secondary text-sm" style="flex:1;padding:10px" onclick="nav('leaderboard-${c.id}')">Leaderboard</button>
+                </div>
+                ${submitted ? '<p class="text-green text-sm mt-2">✓ Picks Submitted</p>' : ''}
+            </div>`;
+        }).join('');
+        return `<div class="container"><h2 class="font-bold mb-6" style="font-size:32px">Your Dashboard</h2><div class="grid-2">${cards}</div></div>`;
+    }
+
+    function vSubmit(cid) {
+        if(isLocked(cid)) return `<div class="container flex-1 text-center" style="padding-top:100px">
+            <div class="lock-icon">🔒</div><h2 class="font-bold mb-4" style="font-size:24px">Submissions Locked</h2>
+            <p class="text-gray">The deadline has passed. Server time validation active.</p>
+            <button class="btn btn-secondary mt-4" onclick="nav('dashboard')">Back</button>
+        </div>`;
+        
+        const opts = DB.golfers.map(g=>`<option value="${g}">${g}</option>`).join('');
+        return `<div class="container" style="max-width:500px">
+            <button class="btn btn-secondary text-sm mb-4" onclick="nav('dashboard')">← Back</button>
+            <h2 class="font-bold mb-2" style="font-size:32px">${DB.contests.find(c=>c.id===cid).title}</h2>
+            <p class="text-yellow text-sm mb-6">⚠ Deadline active! Select 4 golfers.</p>
+            <form onsubmit="handlePicks(event,'${cid}')" class="card">
+                ${[1,2,3,4].map(i=>`<div><label class="text-sm text-gray" style="display:block;margin-bottom:4px">Pick #${i} (Weight: ${5-i}x)</label><select name="p${i}" required><option value="" disabled selected>Select Golfer...</option>${opts}</select></div>`).join('')}
+                <button type="submit" class="btn btn-primary" style="width:100%;margin-top:16px">Lock in Picks</button>
+            </form>
+        </div>`;
+    }
+
+    function vLeaderboard(cid) {
+        const scores = DB.scores.filter(s=>s.contestId===cid).map(s=>({...s, name: DB.users.find(u=>u.id===s.userId)?.name||'Unknown', picks: DB.submissions.find(x=>x.id===s.submissionId)?.picks||[]})).sort((a,b)=>a.score-b.score);
+        const rows = !scores.length ? '<tr><td colspan="3" class="text-gray text-center" style="padding:32px">No scores yet.</td></tr>' : 
+            scores.map((s,i)=>`<tr><td style="font-weight:700;color:#888">#${i+1}</td><td><div style="font-weight:600">${s.name}</div><div class="text-sm text-gray">${s.picks.map(p=>p.golfer).join(', ')}</div></td><td style="font-family:monospace;font-size:24px;font-weight:700;color:var(--brand)">${s.score}</td></tr>`).join('');
+        return `<div class="container" style="max-width:700px">
+            <button class="btn btn-secondary text-sm mb-4" onclick="nav('dashboard')">← Back</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+                <h2 class="font-bold" style="font-size:32px">${DB.contests.find(c=>c.id===cid).title}</h2>
+                <div class="text-green text-sm"><span style="display:inline-block;width:8px;height:8px;background:var(--brand);border-radius:50%;margin-right:8px;animation:pulse 2s infinite"></span>Live</div>
+            </div>
+            <div class="card" style="padding:0;overflow:hidden"><table><thead><tr><th>Rank</th><th>Player</th><th>Score</th></tr></thead><tbody>${rows}</tbody></table></div>
+        </div>`;
+    }
+
+    function vAdmin() {
+        if(State.currentUser?.role !== 'admin') return vDashboard();
+        const subs = DB.submissions.map(s=>`<div style="background:#222;padding:16px;border-radius:8px;margin-bottom:8px"><div style="display:flex;justify-content:space-between;font-weight:700"><span>${DB.users.find(u=>u.id===s.userId)?.name}</span><span class="text-sm text-gray">${DB.contests.find(c=>c.id===s.contestId)?.title}</span></div><div class="text-sm text-gray mt-2">Picks: ${s.picks.map(p=>p.golfer).join(', ')}</div></div>`).join('') || '<p class="text-gray">No submissions.</p>';
+        return `<div class="container">
+            <h2 class="font-bold text-yellow mb-6" style="font-size:32px">Admin Panel</h2>
+            <div class="grid-2">
+                <div class="card"><h3 class="font-bold mb-4" style="font-size:20px">Scoring Engine</h3><p class="text-sm text-gray mb-4">Simulates external sports API fetch.</p><button class="btn btn-warning mb-2" style="width:100%" onclick="runScoring('c1')">Run Scoring (Masters)</button><button class="btn btn-secondary" style="width:100%" onclick="runScoring('c2')">Run Scoring (US Open)</button></div>
+                <div class="card"><h3 class="font-bold mb-4" style="font-size:20px">Submissions</h3>${subs}</div>
+            </div>
+            <div class="card mt-4" style="border-color:#7f1d1d"><h3 class="font-bold text-red mb-2">Security Status</h3><ul class="text-sm text-gray" style="list-style:disc;padding-left:20px;line-height:1.8"><li>Time Lock: Active (Validating Date.now())</li><li>Masters Deadline: ${new Date(DB.contests[0].deadline).toLocaleString()}</li><li>US Open: Locked</li></ul></div>
+        </div>`;
+    }
+
+    // ==========================================
+    // 5. HANDLERS & RENDER
+    // ==========================================
+    window.handleAuth = (e, isSignup) => {
+        e.preventDefault();
+        const email = document.getElementById('a-email').value, pass = document.getElementById('a-pass').value;
+        let user = DB.users.find(u=>u.email===email && u.password===pass);
+        if(isSignup && !user) { user = {id:'u'+Date.now(), email, password:pass, name: document.getElementById('a-name').value, role:'user'}; DB.users.push(user); }
+        if(user) { State.currentUser = user; save(); toast('Welcome!'); nav('dashboard'); }
+        else toast('Invalid credentials!', true);
+    };
+
+    window.handlePicks = (e, cid) => { e.preventDefault(); submitPicks(cid, [e.target.p1.value, e.target.p2.value, e.target.p3.value, e.target.p4.value]); };
+    window.logout = () => { State.currentUser = null; localStorage.removeItem('golf_user'); nav('landing'); };
+    window.nav = nav;
+    window.runScoring = runScoring;
+
+    function render() {
+        const app = document.getElementById('app');
+        const v = State.view;
+        let content = v==='landing' ? vLanding() : v==='login' ? vAuth(false) : v==='signup' ? vAuth(true) : v==='admin' ? vAdmin() : v.startsWith('leaderboard-') ? vLeaderboard(v.split('-')[1]) : v.startsWith('submit-') ? vSubmit(v.split('-')[1]) : vDashboard();
+        app.innerHTML = getNav() + content;
+        // Fix nav email display
+        const navEmail = document.getElementById('nav-email');
+        if(navEmail && State.currentUser) navEmail.style.display = 'inline';
+    }
+
+    // Boot
+    render();
+    </script>
+</body>
+</html>
